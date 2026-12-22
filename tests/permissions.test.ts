@@ -6,9 +6,11 @@ import {
   canCheckItems,
   canDeleteList,
   canEditItems,
+  canMarkNotFound,
   canMarkSeen,
   canRenameList,
   canSend,
+  pairId,
 } from '../src/lib/permissions.ts';
 import type { ListStatus } from '../src/lib/types.ts';
 
@@ -58,4 +60,18 @@ test('seen: items locked for everyone, but both can still tick', () => {
     assert.equal(canMarkSeen(l, uid), false);
   }
   assert.equal(canCheckItems(l, STRANGER), false);
+});
+
+test('not found: recipient only, while sent or seen', () => {
+  assert.equal(canMarkNotFound(list('draft'), OWNER), false);
+  for (const s of ['sent', 'seen'] as const) {
+    assert.equal(canMarkNotFound(list(s), RECIPIENT), true);
+    assert.equal(canMarkNotFound(list(s), OWNER), false);
+    assert.equal(canMarkNotFound(list(s), STRANGER), false);
+  }
+});
+
+test('pairId is order-independent and compares like firestore.rules', () => {
+  assert.equal(pairId('aZ', 'Ba'), 'Ba_aZ');
+  assert.equal(pairId('Ba', 'aZ'), 'Ba_aZ');
 });

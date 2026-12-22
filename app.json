@@ -30,7 +30,8 @@
           "supportsRTL": true,
           "forcesRTL": true
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "scheme": "foodlist",
     "extra": {

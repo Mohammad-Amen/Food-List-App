@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  canonicalName,
   emailToHandle,
   formatHandle,
   handleKey,
   handleToEmail,
+  normalizeHandleInput,
   parseHandle,
   randomTag,
   validateName,
@@ -55,4 +57,22 @@ test('handle ↔ email round trip, ASCII-only and short enough', () => {
   assert.ok(longest.split('@')[0].length <= 64);
   assert.equal(handleToEmail('Mom#1234'), handleToEmail('mom#1234'));
   assert.equal(handleToEmail('nope'), null);
+});
+
+test('canonicalName stores Latin digits, so the handle matches its email', () => {
+  assert.equal(canonicalName('  علي ٢  '), 'علي 2');
+  const h = formatHandle(canonicalName('علي ٢'), '1234');
+  assert.equal(h, 'علي 2#1234');
+  assert.equal(handleToEmail(h), handleToEmail('علي ٢#١٢٣٤'));
+});
+
+test('normalizeHandleInput reads pasted messages, missing # and Arabic digits', () => {
+  assert.equal(normalizeHandleInput('أمي#4821'), 'أمي#4821');
+  assert.equal(normalizeHandleInput('أمي 4821'), 'أمي#4821');
+  assert.equal(normalizeHandleInput('أمي٤٨٢١'), 'أمي#4821');
+  assert.equal(normalizeHandleInput('⁧أمي#4821⁩'), 'أمي#4821');
+  assert.equal(normalizeHandleInput('أضفني إلى عائلتك.\nاسم المستخدم الخاص بي:\nأمي#4821'), 'أمي#4821');
+  assert.equal(normalizeHandleInput('علي 12 3456'), 'علي 12#3456');
+  assert.equal(normalizeHandleInput('#4821'), '#4821');
+  assert.equal(normalizeHandleInput('hello'), 'hello');
 });

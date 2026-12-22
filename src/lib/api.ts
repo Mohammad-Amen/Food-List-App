@@ -21,7 +21,7 @@ import {
 
 import { getAuthInstance, getDb } from './firebase';
 import type { ListItem, ShoppingList, UserProfile } from './types';
-import { formatHandle, handleKey, handleToEmail, normalizeName, randomTag } from './username';
+import { canonicalName, formatHandle, handleKey, handleToEmail, randomTag } from './username';
 
 // ---------- Auth ----------
 
@@ -38,7 +38,7 @@ export const isSignUpInProgress = () => signUpInProgress;
 export async function signUp(displayName: string, password: string): Promise<UserProfile> {
   signUpInProgress = true;
   try {
-    return await signUpInner(normalizeName(displayName), password);
+    return await signUpInner(canonicalName(displayName), password);
   } finally {
     signUpInProgress = false;
   }

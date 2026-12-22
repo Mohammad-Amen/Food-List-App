@@ -10,6 +10,14 @@ export function normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, ' ');
 }
 
+/**
+ * The name part of a new handle. Digits are stored as Latin digits so the handle
+ * always matches its login email exactly — firestore.rules rebuilds the email from it.
+ */
+export function canonicalName(name: string): string {
+  return normalizeName(toLatinDigits(name));
+}
+
 export function validateName(name: string): 'tooShort' | 'tooLong' | 'invalidChars' | null {
   const n = normalizeName(name);
   const len = [...n].length;
@@ -59,6 +67,24 @@ export function emailToHandle(email: string): string | null {
   if (!m || m[1].length % 2) return null;
   const bytes = new Uint8Array(m[1].match(/../g)!.map((h) => parseInt(h, 16)));
   return formatHandle(new TextDecoder().decode(bytes), m[2]);
+}
+
+// Invisible direction marks that WhatsApp and keyboards add around mixed Arabic/Latin text.
+const BIDI_MARKS = /[‎‏؜‪-‮⁦-⁩]/g;
+
+/**
+ * Forgiving reader for the "add a family member" box: accepts a pasted share
+ * message (the handle is on its last line), a missing '#', and Arabic digits.
+ * Returns a "name#1234" string for parseHandle, or the cleaned input unchanged.
+ */
+export function normalizeHandleInput(input: string): string {
+  const s = toLatinDigits(input.replace(BIDI_MARKS, '')).trim();
+  const parts = s
+    .split(/[\n:：]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const m = /^([^#]+?)\s*#?\s*(\d{4})$/u.exec(parts[parts.length - 1] ?? '');
+  return m ? `${normalizeName(m[1])}#${m[2]}` : s;
 }
 
 export function toLatinDigits(s: string): string {
